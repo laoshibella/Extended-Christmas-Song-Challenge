@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎄 Christmas Song Challenge</title>
+    <!-- Tailwind CSS for responsive layout and utility styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka for playful headers, Nunito for clean body text -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for crisp holiday & UI icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Canvas Confetti for celebratory finish -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --xmas-red: #D42426;
+            --xmas-dark-red: #9E191B;
+            --xmas-green: #165B33;
+            --xmas-light-green: #2E8B57;
+            --xmas-gold: #F8B229;
+            --xmas-cream: #FFFDF7;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: radial-gradient(circle at top, #1e3a2f 0%, #0f1f19 100%);
+            color: #1e293b;
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Subtle Snowfall Background */
+        .snowflake {
+            position: fixed;
+            top: -10px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1em;
+            pointer-events: none;
+            z-index: 1;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg); }
+            100% { transform: translateY(110vh) rotate(360deg); }
+        }
+
+        /* Slide Transitions */
+        .slide {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            transform: scale(0.96) translateY(15px);
+            pointer-events: none;
+            transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+            z-index: 10;
+        }
+
+        .slide.active {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            pointer-events: auto;
+        }
+
+        /* Card & Glassmorphism Styling */
+        .deck-card {
+            background: var(--xmas-cream);
+            border: 6px solid var(--xmas-gold);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(212, 36, 38, 0.3);
+            border-radius: 2rem;
+            width: 100%;
+            max-width: 1150px;
+            max-height: 84vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Answer Reveal Box */
+        .reveal-box {
+            transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+        }
+        .reveal-box:hover {
+            transform: translateY(-3px);
+        }
+        .reveal-box.revealed {
+            background: linear-gradient(135deg, #165B33 0%, #1e7a46 100%) !important;
+            border-color: #F8B229 !important;
+            color: white !important;
+            cursor: default;
+            transform: scale(1.02);
+        }
+
+        /* Multiple Choice Pill Styling */
+        .choice-pill {
+            transition: all 0.2s ease;
+        }
+        .choice-pill.correct-highlight {
+            background-color: #165B33 !important;
+            color: #ffffff !important;
+            border-color: #F8B229 !important;
+            transform: scale(1.03);
+            box-shadow: 0 10px 15px -3px rgba(22, 91, 51, 0.4);
+        }
+        .choice-pill.dimmed {
+            opacity: 0.45;
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between">
+
+    <!-- Snowfall Container -->
+    <div id="snow-container"></div>
+
+    <!-- Top Progress & Header Bar -->
+    <header class="relative z-20 w-full px-6 pt-4 pb-2 flex items-center justify-between max-w-6xl mx-auto">
+        <div class="flex items-center gap-3 text-white">
+            <span class="text-2xl sm:text-3xl">🎄</span>
+            <span class="font-display text-lg sm:text-xl tracking-wide text-amber-300">Christmas Song Challenge</span>
+        </div>
+        
+        <!-- Slide Counter Badge -->
+        <div class="bg-white/15 backdrop-blur-md text-white px-4 py-1.5 rounded-full font-bold text-sm sm:text-base border border-white/20">
+            Slide <span id="slide-number">1</span> / <span id="total-slides">12</span>
+        </div>
+    </header>
+
+    <!-- Progress Bar -->
+    <div class="relative z-20 w-full max-w-6xl mx-auto px-6">
+        <div class="w-full h-2.5 bg-white/15 rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-400 transition-all duration-500" style="width: 8%;"></div>
+        </div>
+    </div>
+
+    <!-- Main Presentation Stage -->
+    <main id="deck-stage" class="relative flex-1 w-full flex items-center justify-center overflow-hidden">
+        <!-- Slides will be dynamically injected here by JavaScript -->
+    </main>
+
+    <!-- Bottom Navigation Controls -->
+    <footer class="relative z-20 w-full px-6 pb-5 pt-2 flex items-center justify-between max-w-6xl mx-auto">
+        <button id="prev-btn" onclick="changeSlide(-1)" class="flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white font-bold py-3 px-6 rounded-2xl backdrop-blur-md border border-white/20 transition active:scale-95 disabled:opacity-30 disabled:pointer-events: none">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Previous</span>
+        </button>
+
+        <div class="hidden sm:flex items-center gap-2 text-white/70 text-sm font-semibold">
+            <span>Tip: Use</span>
+            <kbd class="bg-white/20 px-2 py-0.5 rounded text-white">←</kbd>
+            <kbd class="bg-white/20 px-2 py-0.5 rounded text-white">→</kbd>
+            <span>arrow keys or</span>
+            <kbd class="bg-white/20 px-2 py-0.5 rounded text-white">Space</kbd>
+            <span>to reveal</span>
+        </div>
+
+        <button id="next-btn" onclick="changeSlide(1)" class="flex items-center gap-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-bold py-3 px-7 rounded-2xl shadow-lg border-2 border-amber-300 transition active:scale-95">
+            <span id="next-btn-text">Start Game</span>
+            <i class="fa-solid fa-arrow-right"></i>
+        </button>
+    </footer>
+
+    <script>
+        /**
+         * SLIDE DATA CONFIGURATION
+         * Easy to edit! Add, remove, or customize songs below.
+         * Types supported: 'title', 'rules', 'song', 'emoji', 'finale'
+         */
+        const deckData = [
+            {
+                type: 'title',
+                badge: 'Holiday Edition',
+                title: 'Christmas Song Challenge!',
+                subtitle: 'Listen to 15 famous holiday hits, read the lyrics, and guess the missing words!',
+                icon: '🎅🦌🎶'
+            },
+            {
+                type: 'rules',
+                title: 'How to Play',
+                steps: [
+                    { icon: 'fa-headphones', color: 'bg-red-100 text-red-600', heading: '1. Listen Closely', desc: 'Play the embedded Christmas video clip and listen to the lyrics.' },
+                    { icon: 'fa-comments', color: 'bg-amber-100 text-amber-600', heading: '2. Make Your Guess', desc: 'Discuss with your team or raise your hand to guess the missing lyric.' },
+                    { icon: 'fa-wand-magic-sparkles', color: 'bg-emerald-100 text-emerald-700', heading: '3. Click to Reveal', desc: 'Click the golden box (or press Spacebar) to reveal the answer!' }
+                ]
+            },
+            {
+                type: 'song',
+                round: 'Song 1 of 15 • Classic Pop',
+                songTitle: 'All I Want for Christmas Is You',
+                artist: 'Mariah Carey',
+                videoId: 'aAkMkVFwAoo',
+                start: 52,
+                end: 75,
+                lyricBefore: 'I don’t want a lot for Christmas, there is just one thing I ',
+                lyricBlank: 'NEED',
+                lyricAfter: '.',
+                choices: ['want', 'need', 'see', 'love'],
+                funFact: 'Mariah Carey reportedly wrote this iconic holiday hit in just 15 minutes!'
+            },
+            {
+                type: 'song',
+                round: 'Song 2 of 15 • Winter Wonderland',
+                songTitle: 'Snowman',
+                artist: 'Sia',
+                videoId: 'gset79KMmt0',
+                start: 18,
+                end: 42,
+                lyricBefore: 'Don’t cry, snowman, not in front of ',
+                lyricBlank: 'ME',
+                lyricAfter: '.',
+                choices: ['us', 'me', 'her', 'them'],
+                funFact: 'This song became a massive viral holiday hit around the world!'
+            },
+            {
+                type: 'song',
+                round: 'Song 3 of 15 • Rockin’ Classic',
+                songTitle: 'Jingle Bell Rock',
+                artist: 'Bobby Helms',
+                videoId: 'Z0ajuTaHBtM',
+                start: 8,
+                end: 30,
+                lyricBefore: 'Jingle bell, jingle bell, jingle bell ',
+                lyricBlank: 'ROCK',
+                lyricAfter: '!',
+                choices: ['pop', 'song', 'rock', 'clock'],
+                funFact: 'First released in 1957, it has been a holiday favorite for over 65 years!'
+            },
+            {
+                type: 'song',
+                round: 'Song 4 of 15 • 80s Holiday Hit',
+                songTitle: 'Last Christmas',
+                artist: 'Wham!',
+                videoId: 'E8gmARGvPlI',
+                start: 18,
+                end: 42,
+                lyricBefore: 'Last Christmas, I gave you my ',
+                lyricBlank: 'HEART',
+                lyricAfter: '.',
+                choices: ['gift', 'heart', 'ring', 'love'],
+                funFact: 'The music video was filmed in a snowy ski resort in Switzerland.'
+            },
+            {
+                type: 'song',
+                round: 'Song 5 of 15 • Santa’s Coming!',
+                songTitle: 'Santa Tell Me',
+                artist: 'Ariana Grande',
+                videoId: 'jnXxxKZ57Tw',
+                start: 35,
+                end: 58,
+                lyricBefore: 'Santa, tell me if you’re really ',
+                lyricBlank: 'THERE',
+                lyricAfter: '.',
+                choices: ['here', 'there', 'near', 'real'],
+                funFact: 'Ariana Grande filmed the music video at her own house with her friends!'
+            },
+            {
+                type: 'song',
+                round: 'Song 6 of 15 • Kids Favorite',
+                songTitle: 'Rudolph the Red-Nosed Reindeer',
+                artist: 'Classic Holiday Carol',
+                videoId: 'VjL031bE9FA',
+                start: 12,
+                end: 35,
+                lyricBefore: 'Had a very shiny ',
+                lyricBlank: 'NOSE',
+                lyricAfter: '!',
+                choices: ['coat', 'nose', 'star', 'bell'],
+                funFact: 'Rudolph was originally created in 1939 as a coloring book character!'
+            },
+            {
+                type: 'song',
+                round: 'Song 7 of 15 • Winter Magic',
+                songTitle: 'Let It Snow! Let It Snow! Let It Snow!',
+                artist: 'Dean Martin',
+                videoId: 'Rnil5LyK_B0',
+                start: 10,
+                end: 32,
+                lyricBefore: 'Oh, the weather outside is ',
+                lyricBlank: 'FRIGHTFUL',
+                lyricAfter: '.',
+                choices: ['wonderful', 'frightful', 'beautiful', 'snowy'],
+                funFact: 'Funny fact: This song was actually written during a hot summer heatwave in California!'
+            },
+            {
+                type: 'song',
+                round: 'Song 8 of 15 • Bilingual Cheer',
+                songTitle: 'Feliz Navidad',
+                artist: 'José Feliciano',
+                videoId: 'N8NcQzMQN_U',
+                start: 15,
+                end: 40,
+                lyricBefore: 'I wanna wish you a Merry ',
+                lyricBlank: 'CHRISTMAS',
+                lyricAfter: '!',
+                choices: ['Holiday', 'New Year', 'Christmas', 'Winter'],
+                funFact: '"Feliz Navidad" means "Merry Christmas" in Spanish!'
+            },
+            {
+                type: 'song',
+                round: 'Song 9 of 15 • Modern Classic',
+                songTitle: 'Underneath the Tree',
+                artist: 'Kelly Clarkson',
+                videoId: 'YfF10ow4YEo',
+                start: 45,
+                end: 68,
+                lyricBefore: 'You’re here where you should be, snow is falling as the carolers ',
+                lyricBlank: 'SING',
+                lyricAfter: '.',
+                choices: ['ring', 'sing', 'bring', 'swing'],
+                funFact: 'This upbeat song is one of the most-streamed 21st-century Christmas tracks!'
+            },
+            {
+                type: 'song',
+                round: 'Song 10 of 15 • Holiday Swing',
+                songTitle: 'It’s Beginning to Look a Lot Like Christmas',
+                artist: 'Michael Bublé',
+                videoId: 'QJ5DOWPGxwg',
+                start: 10,
+                end: 34,
+                lyricBefore: 'It’s beginning to look a lot like Christmas, everywhere you ',
+                lyricBlank: 'GO',
+                lyricAfter: '.',
+                choices: ['look', 'go', 'snow', 'know'],
+                funFact: 'Meredith Willson wrote this song in 1951 while staying at a hotel in Nova Scotia.'
+            },
+            {
+                type: 'song',
+                round: 'Song 11 of 15 • Upbeat Retro',
+                songTitle: 'Rockin’ Around the Christmas Tree',
+                artist: 'Brenda Lee',
+                videoId: 'TFsZy9t-qDc',
+                start: 12,
+                end: 35,
+                lyricBefore: 'Rockin’ around the Christmas tree at the Christmas party ',
+                lyricBlank: 'HOP',
+                lyricAfter: '.',
+                choices: ['shop', 'hop', 'top', 'stop'],
+                funFact: 'Brenda Lee recorded this iconic track in 1958 when she was only 13 years old!'
+            },
+            {
+                type: 'song',
+                round: 'Song 12 of 15 • Jazzy Holiday',
+                songTitle: 'Santa Claus Is Comin’ to Town',
+                artist: 'Jackson 5',
+                videoId: '76WFkKp8Tjs',
+                start: 15,
+                end: 38,
+                lyricBefore: 'You better watch out, you better not ',
+                lyricBlank: 'CRY',
+                lyricAfter: '.',
+                choices: ['try', 'cry', 'lie', 'sigh'],
+                funFact: 'A young Michael Jackson sang lead vocals on this energetic 1970 version!'
+            },
+            {
+                type: 'song',
+                round: 'Song 13 of 15 • Modern Pop Hit',
+                songTitle: 'Mistletoe',
+                artist: 'Justin Bieber',
+                videoId: 'LUjn3RpkcKY',
+                start: 38,
+                end: 62,
+                lyricBefore: 'I’mma be under the ',
+                lyricBlank: 'MISTLETOE',
+                lyricAfter: '.',
+                choices: ['christmas tree', 'mistletoe', 'falling snow', 'starlight glow'],
+                funFact: 'Released in 2011, it became the first Christmas song to reach the top 10 on the Billboard Digital Songs chart in its debut week.'
+            },
+            {
+                type: 'song',
+                round: 'Song 14 of 15 • Cheerful Duet',
+                songTitle: 'We Wish You a Merry Christmas',
+                artist: 'Traditional Holiday Carol',
+                videoId: 'g-OF7KGyDis',
+                start: 5,
+                end: 28,
+                lyricBefore: 'We wish you a Merry Christmas and a Happy ',
+                lyricBlank: 'NEW YEAR',
+                lyricAfter: '!',
+                choices: ['Holiday', 'New Year', 'Birthday', 'Season'],
+                funFact: 'This traditional English carol dates all the way back to the 16th century!'
+            },
+            {
+                type: 'song',
+                round: 'Song 15 of 15 • Grand Finale Carol',
+                songTitle: 'Jingle Bells',
+                artist: 'Classic Holiday Carol',
+                videoId: '3PgNPc-iFW8',
+                start: 18,
+                end: 42,
+                lyricBefore: 'Dashing through the snow, in a one-horse open ',
+                lyricBlank: 'SLEIGH',
+                lyricAfter: '.',
+                choices: ['train', 'sleigh', 'way', 'day'],
+                funFact: '"Jingle Bells" was the very first song ever broadcast from space in December 1965!'
+            },
+            {
+                type: 'emoji',
+                title: 'Bonus Round: Emoji Carols!',
+                subtitle: 'Click each card to reveal the secret Christmas song!',
+                puzzles: [
+                    { emojis: '🔔 🐎 🛷 ❄️', answer: 'Jingle Bells' },
+                    { emojis: '🤫 🌃 ✨ 👶', answer: 'Silent Night' },
+                    { emojis: '⛄ 🎩 🥕 ❄️', answer: 'Frosty the Snowman' },
+                    { emojis: '🎄 👑 🎶 🌟', answer: 'O Christmas Tree' }
+                ]
+            },
+            {
+                type: 'finale',
+                title: 'Merry Christmas & Great Job!',
+                subtitle: 'You completed all 15 songs in the Christmas Song Challenge! Wishing everyone a joyful holiday season!',
+                emojis: '🎄🎁🎅⛄🔔'
+            }
+        ];
+
+        let currentSlide = 0;
+
+        /**
+         * Initializes snowfall particles in the background
+         */
+        function createSnow() {
+            const container = document.getElementById('snow-container');
+            const flakes = ['❄', '❅', '❆', '•'];
+            for (let i = 0; i < 35; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snowflake';
+                flake.innerText = flakes[Math.floor(Math.random() * flakes.length)];
+                flake.style.left = Math.random() * 100 + 'vw';
+                flake.style.animationDuration = (Math.random() * 8 + 6) + 's';
+                flake.style.animationDelay = (Math.random() * 5) + 's';
+                flake.style.fontSize = (Math.random() * 14 + 10) + 'px';
+                container.appendChild(flake);
+            }
+        }
+
+        /**
+         * Renders all slides into the stage
+         */
+        function renderDeck() {
+            const stage = document.getElementById('deck-stage');
+            document.getElementById('total-slides').innerText = deckData.length;
+
+            deckData.forEach((slide, index) => {
+                const slideEl = document.createElement('section');
+                slideEl.className = `slide ${index === 0 ? 'active' : ''}`;
+                slideEl.id = `slide-${index}`;
+
+                if (slide.type === 'title') {
+                    slideEl.innerHTML = `
+                        <div class="deck-card p-8 sm:p-14 text-center items-center justify-center relative">
+                            <span class="bg-red-600 text-white font-bold uppercase tracking-widest text-xs sm:text-sm px-4 py-1.5 rounded-full mb-6 shadow">
+                                ${slide.badge}
+                            </span>
+                            <div class="text-6xl sm:text-7xl mb-6 animate-bounce">${slide.icon}</div>
+                            <h1 class="text-4xl sm:text-6xl font-bold text-red-700 mb-4 leading-tight">${slide.title}</h1>
+                            <p class="text-lg sm:text-2xl text-slate-600 max-w-2xl font-semibold mb-8">${slide.subtitle}</p>
+                            <button onclick="changeSlide(1)" class="bg-emerald-700 hover:bg-emerald-600 text-white font-display text-xl sm:text-2xl px-10 py-4 rounded-full shadow-xl border-4 border-amber-300 transition transform hover:scale-105 active:scale-95">
+                                Let's Sing & Play! 🎶
+                            </button>
+                        </div>
+                    `;
+                } else if (slide.type === 'rules') {
+                    const stepsHtml = slide.steps.map(s => `
+                        <div class="bg-white p-6 rounded-3xl border-2 border-amber-200 shadow-md flex flex-col items-center text-center">
+                            <div class="w-16 h-16 ${s.color} rounded-2xl flex items-center justify-center text-3xl mb-4 shadow-sm">
+                                <i class="fa-solid ${s.icon}"></i>
+                            </div>
+                            <h3 class="text-2xl font-bold text-slate-800 mb-2">${s.heading}</h3>
+                            <p class="text-slate-600 font-semibold">${s.desc}</p>
+                        </div>
+                    `).join('');
+
+                    slideEl.innerHTML = `
+                        <div class="deck-card p-8 sm:p-12 justify-center">
+                            <h2 class="text-3xl sm:text-5xl font-bold text-center text-emerald-800 mb-8">${slide.title}</h2>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                ${stepsHtml}
+                            </div>
+                        </div>
+                    `;
+                } else if (slide.type === 'song') {
+                    const choicesHtml = slide.choices.map(choice => `
+                        <div class="choice-pill bg-white border-2 border-slate-200 rounded-2xl py-3 px-4 text-center font-bold text-lg sm:text-xl text-slate-700 shadow-sm" data-choice="${choice.toLowerCase()}">
+                            ${choice}
+                        </div>
+                    `).join('');
+
+                    slideEl.innerHTML = `
+                        <div class="deck-card p-6 sm:p-10 overflow-y-auto">
+                            <!-- Top Badge Row -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-amber-200 pb-4 mb-6">
+                                <span class="bg-red-100 text-red-700 font-extrabold px-4 py-1 rounded-full text-sm">
+                                    ${slide.round}
+                                </span>
+                                <span class="text-slate-500 font-bold text-sm sm:text-base">
+                                    <i class="fa-solid fa-music text-red-500 mr-1"></i> ${slide.songTitle} — ${slide.artist}
+                                </span>
+                            </div>
+
+                            <!-- Two-Column Interactive Layout -->
+                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center flex-1">
+                                <!-- Left: Video Player -->
+                                <div class="lg:col-span-5 flex flex-col gap-3">
+                                    <div class="w-full aspect-video bg-black rounded-2xl overflow-hidden shadow-lg border-4 border-slate-800">
+                                        <iframe 
+                                            id="video-${index}"
+                                            class="w-full h-full"
+                                            data-src="https://www.youtube.com/embed/${slide.videoId}?start=${slide.start}&end=${slide.end}&rel=0"
+                                            title="${slide.songTitle}"
+                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                            allowfullscreen>
+                                        </iframe>
+                                    </div>
+                                    <p class="text-center text-xs sm:text-sm text-slate-500 font-bold">
+                                        <i class="fa-solid fa-circle-play text-red-600"></i> Press play on the video to listen!
+                                    </p>
+                                </div>
+
+                                <!-- Right: Lyric & Click-to-Reveal -->
+                                <div class="lg:col-span-7 flex flex-col justify-between gap-5">
+                                    <!-- Lyric Display -->
+                                    <div class="bg-red-50 border-2 border-red-200 rounded-3xl p-6 text-center shadow-inner">
+                                        <p class="text-2xl sm:text-3xl font-extrabold text-slate-800 leading-relaxed">
+                                            “${slide.lyricBefore}<span id="blank-word-${index}" class="inline-block min-w-[120px] border-b-4 border-red-500 text-red-600 px-2">______</span>${slide.lyricAfter}”
+                                        </p>
+                                    </div>
+
+                                    <!-- 4 Options -->
+                                    <div id="choices-${index}" class="grid grid-cols-2 gap-3">
+                                        ${choicesHtml}
+                                    </div>
+
+                                    <!-- Click-to-Reveal Answer Card -->
+                                    <div id="reveal-card-${index}" onclick="revealSongAnswer(${index})" class="reveal-box bg-amber-300 border-4 border-amber-400 rounded-3xl p-5 text-center shadow-lg">
+                                        <div id="reveal-prompt-${index}" class="flex items-center justify-center gap-3 text-slate-900 font-display text-xl sm:text-2xl">
+                                            <i class="fa-solid fa-gift text-red-600"></i>
+                                            <span>Click to Reveal Answer</span>
+                                        </div>
+                                        <div id="reveal-content-${index}" class="hidden">
+                                            <div class="text-2xl sm:text-3xl font-display text-amber-300 mb-1">
+                                                🎉 Answer: ${slide.lyricBlank}
+                                            </div>
+                                            <p class="text-sm sm:text-base text-emerald-100 font-semibold">
+                                                💡 ${slide.funFact}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else if (slide.type === 'emoji') {
+                    const puzzlesHtml = slide.puzzles.map((p, pIdx) => `
+                        <div onclick="revealEmoji(${index}, ${pIdx})" id="emoji-card-${index}-${pIdx}" class="reveal-box bg-white border-4 border-amber-300 rounded-3xl p-6 text-center shadow-md flex flex-col items-center justify-center min-h-[170px]">
+                            <div class="text-4xl sm:text-5xl mb-3">${p.emojis}</div>
+                            <div id="emoji-prompt-${index}-${pIdx}" class="text-sm font-extrabold uppercase tracking-wider text-red-600 bg-red-50 px-4 py-1.5 rounded-full">
+                                <i class="fa-solid fa-eye mr-1"></i> Click to Reveal
+                            </div>
+                            <div id="emoji-ans-${index}-${pIdx}" class="hidden font-display text-2xl text-amber-300 mt-1">
+                                ${p.answer}
+                            </div>
+                        </div>
+                    `).join('');
+
+                    slideEl.innerHTML = `
+                        <div class="deck-card p-8 sm:p-10 justify-center overflow-y-auto">
+                            <div class="text-center mb-6">
+                                <h2 class="text-3xl sm:text-5xl font-bold text-red-700 mb-2">${slide.title}</h2>
+                                <p class="text-slate-600 font-bold text-lg">${slide.subtitle}</p>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                ${puzzlesHtml}
+                            </div>
+                        </div>
+                    `;
+                } else if (slide.type === 'finale') {
+                    slideEl.innerHTML = `
+                        <div class="deck-card p-8 sm:p-14 text-center items-center justify-center">
+                            <div class="text-5xl sm:text-7xl mb-6">${slide.emojis}</div>
+                            <h1 class="text-4xl sm:text-6xl font-bold text-emerald-700 mb-4">${slide.title}</h1>
+                            <p class="text-lg sm:text-2xl text-slate-600 max-w-2xl font-semibold mb-8">${slide.subtitle}</p>
+                            <button onclick="goToSlide(0)" class="bg-red-600 hover:bg-red-500 text-white font-display text-xl px-8 py-4 rounded-full shadow-lg border-4 border-amber-300 transition transform hover:scale-105">
+                                <i class="fa-solid fa-rotate-right mr-2"></i> Play Again
+                            </button>
+                        </div>
+                    `;
+                }
+
+                stage.appendChild(slideEl);
+            });
+
+            updateSlideUI();
+        }
+
+        /**
+         * Reveals the answer for a Song Slide
+         */
+        function revealSongAnswer(index) {
+            const slide = deckData[index];
+            const card = document.getElementById(`reveal-card-${index}`);
+            if (!card || card.classList.contains('revealed')) return;
+
+            card.classList.add('revealed');
+            document.getElementById(`reveal-prompt-${index}`).classList.add('hidden');
+            document.getElementById(`reveal-content-${index}`).classList.remove('hidden');
+
+            // Fill in the lyric blank
+            const blankSpan = document.getElementById(`blank-word-${index}`);
+            if (blankSpan) {
+                blankSpan.innerText = slide.lyricBlank;
+                blankSpan.classList.remove('text-red-600');
+                blankSpan.classList.add('text-emerald-700', 'border-emerald-600');
+            }
+
+            // Highlight matching multiple choice pill
+            const choicesContainer = document.getElementById(`choices-${index}`);
+            if (choicesContainer) {
+                const pills = choicesContainer.querySelectorAll('.choice-pill');
+                pills.forEach(pill => {
+                    if (pill.dataset.choice === slide.lyricBlank.toLowerCase()) {
+                        pill.classList.add('correct-highlight');
+                    } else {
+                        pill.classList.add('dimmed');
+                    }
+                });
+            }
+        }
+
+        /**
+         * Reveals an individual Emoji Puzzle card
+         */
+        function revealEmoji(slideIdx, puzzleIdx) {
+            const card = document.getElementById(`emoji-card-${slideIdx}-${puzzleIdx}`);
+            if (!card || card.classList.contains('revealed')) return;
+
+            card.classList.add('revealed');
+            document.getElementById(`emoji-prompt-${slideIdx}-${puzzleIdx}`).classList.add('hidden');
+            document.getElementById(`emoji-ans-${slideIdx}-${puzzleIdx}`).classList.remove('hidden');
+        }
+
+        /**
+         * Navigates forward or backward
+         */
+        function changeSlide(delta) {
+            const next = currentSlide + delta;
+            if (next >= 0 && next < deckData.length) {
+                goToSlide(next);
+            }
+        }
+
+        /**
+         * Jumps directly to a specific slide index and manages iframe loading
+         */
+        function goToSlide(targetIndex) {
+            // Stop video playback on the slide we are leaving
+            const oldIframe = document.getElementById(`video-${currentSlide}`);
+            if (oldIframe) {
+                oldIframe.src = '';
+            }
+
+            document.getElementById(`slide-${currentSlide}`).classList.remove('active');
+            currentSlide = targetIndex;
+            document.getElementById(`slide-${currentSlide}`).classList.add('active');
+
+            // Load video on the new slide if applicable
+            const newIframe = document.getElementById(`video-${currentSlide}`);
+            if (newIframe && newIframe.dataset.src) {
+                newIframe.src = newIframe.dataset.src;
+            }
+
+            // Trigger confetti on the finale slide
+            if (deckData[currentSlide].type === 'finale' && typeof confetti === 'function') {
+                confetti({
+                    particleCount: 100,
+                    spread: 80,
+                    origin: { y: 0.6 },
+                    colors: ['#D42426', '#165B33', '#F8B229', '#FFFFFF']
+                });
+            }
+
+            updateSlideUI();
+        }
+
+        /**
+         * Updates header counters, progress bar, and button states
+         */
+        function updateSlideUI() {
+            document.getElementById('slide-number').innerText = currentSlide + 1;
+            const progressPercent = ((currentSlide + 1) / deckData.length) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const nextBtnText = document.getElementById('next-btn-text');
+
+            prevBtn.disabled = currentSlide === 0;
+
+            if (currentSlide === 0) {
+                nextBtnText.innerText = 'Start Game';
+                nextBtn.classList.remove('hidden');
+            } else if (currentSlide === deckData.length - 1) {
+                nextBtn.classList.add('hidden');
+            } else {
+                nextBtnText.innerText = 'Next Slide';
+                nextBtn.classList.remove('hidden');
+            }
+        }
+
+        // Keyboard Shortcuts for Presenter Convenience
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') {
+                changeSlide(1);
+            } else if (e.key === 'ArrowLeft') {
+                changeSlide(-1);
+            } else if (e.key === ' ') {
+                e.preventDefault();
+                const currentData = deckData[currentSlide];
+                if (currentData.type === 'song') {
+                    revealSongAnswer(currentSlide);
+                } else if (currentData.type === 'emoji') {
+                    currentData.puzzles.forEach((_, idx) => revealEmoji(currentSlide, idx));
+                }
+            }
+        });
+
+        // Boot up on load
+        window.onload = function() {
+            createSnow();
+            renderDeck();
+        };
+    </script>
+</body>
+</html>
