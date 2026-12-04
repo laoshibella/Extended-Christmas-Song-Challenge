@@ -135,9 +135,17 @@
             <span class="font-display text-lg sm:text-xl tracking-wide text-amber-300">Christmas Song Challenge</span>
         </div>
         
-        <!-- Slide Counter Badge -->
-        <div class="bg-white/15 backdrop-blur-md text-white px-4 py-1.5 rounded-full font-bold text-sm sm:text-base border border-white/20">
-            Slide <span id="slide-number">1</span> / <span id="total-slides">12</span>
+        <div class="flex items-center gap-3">
+            <!-- Slide Counter Badge -->
+            <div class="bg-white/15 backdrop-blur-md text-white px-4 py-1.5 rounded-full font-bold text-sm sm:text-base border border-white/20">
+                Slide <span id="slide-number">1</span> / <span id="total-slides">19</span>
+            </div>
+
+            <!-- Fullscreen Toggle Button -->
+            <button id="fullscreen-btn" onclick="toggleFullScreen()" title="Toggle Fullscreen (F)" class="bg-white/15 hover:bg-white/25 backdrop-blur-md text-white px-3.5 py-1.5 rounded-full font-bold text-sm sm:text-base border border-white/20 transition active:scale-95 flex items-center gap-2">
+                <i id="fullscreen-icon" class="fa-solid fa-expand"></i>
+                <span class="hidden sm:inline" id="fullscreen-text">Fullscreen</span>
+            </button>
         </div>
     </header>
 
@@ -164,9 +172,11 @@
             <span>Tip: Use</span>
             <kbd class="bg-white/20 px-2 py-0.5 rounded text-white">←</kbd>
             <kbd class="bg-white/20 px-2 py-0.5 rounded text-white">→</kbd>
-            <span>arrow keys or</span>
+            <span>arrow keys,</span>
             <kbd class="bg-white/20 px-2 py-0.5 rounded text-white">Space</kbd>
-            <span>to reveal</span>
+            <span>to reveal, or</span>
+            <kbd class="bg-white/20 px-2 py-0.5 rounded text-white">F</kbd>
+            <span>for fullscreen</span>
         </div>
 
         <button id="next-btn" onclick="changeSlide(1)" class="flex items-center gap-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-bold py-3 px-7 rounded-2xl shadow-lg border-2 border-amber-300 transition active:scale-95">
@@ -734,8 +744,43 @@
                 } else if (currentData.type === 'emoji') {
                     currentData.puzzles.forEach((_, idx) => revealEmoji(currentSlide, idx));
                 }
+            } else if (e.key === 'f' || e.key === 'F') {
+                toggleFullScreen();
             }
         });
+
+        /**
+         * Toggles browser fullscreen mode and updates button UI
+         */
+        function toggleFullScreen() {
+            const docEl = document.documentElement;
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                if (docEl.requestFullscreen) {
+                    docEl.requestFullscreen().catch(() => {});
+                } else if (docEl.webkitRequestFullscreen) {
+                    docEl.webkitRequestFullscreen();
+                }
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                } else if (document.webkitExitFullscreen) {
+                    document.webkitExitFullscreen();
+                }
+            }
+        }
+
+        function updateFullscreenUI() {
+            const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+            const icon = document.getElementById('fullscreen-icon');
+            const text = document.getElementById('fullscreen-text');
+            if (icon && text) {
+                icon.className = isFull ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
+                text.innerText = isFull ? 'Exit Fullscreen' : 'Fullscreen';
+            }
+        }
+
+        document.addEventListener('fullscreenchange', updateFullscreenUI);
+        document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
 
         // Boot up on load
         window.onload = function() {
